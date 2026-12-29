@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixes: ["", "userns", "userns storage", "userns nftables", "userns storage nftables"]
+        fixes: ["userns storage nftables-dropin", "userns storage override", "storage nftables-dropin"]
     env:
       # tunneld-it/dev's flake.lock.
       NIXPKGS: 082643466abda56ec087bdb1279e1e1777d9c5ca

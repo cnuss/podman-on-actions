@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One variant of rootless podman, from nixpkgs at NIXPKGS, as the runner's user. FIXES lists the settings it applies:
 # userns (Ubuntu's AppArmor lets an unprivileged program make a user namespace), storage (a user storage.conf) and
-# nftables (a user containers.conf naming nftables for networks' firewall). Every check runs, and each one's result is
+# nftables-dropin or override (nftables for networks' firewall, two ways). Every check runs, and each one's result is
 # printed, so one run shows them all.
 set -uo pipefail
 podman=(nix shell "github:NixOS/nixpkgs/$NIXPKGS#podman" --command podman)
@@ -13,7 +13,16 @@ case " $FIXES " in *" storage "*)
   printf '[storage]\ndriver = "overlay"\ngraphroot = "%s"\nrunroot = "%s"\n' \
     "$HOME/.local/share/containers/storage" "$XDG_RUNTIME_DIR/containers" >~/.config/containers/storage.conf ;;
 esac
-case " $FIXES " in *" nftables "*) printf '[network]\nfirewall_driver = "nftables"\n' >~/.config/containers/containers.conf ;; esac
+# The runner's own /etc/containers/containers.conf.d/99-fix-firewall.conf names iptables, and drop-ins load after every
+# main containers.conf: nftables-dropin is a drop-in of the user's, after it; override is CONTAINERS_CONF_OVERRIDE, last of all.
+case " $FIXES " in *" nftables-dropin "*)
+  mkdir -p ~/.config/containers/containers.conf.d
+  printf '[network]\nfirewall_driver = "nftables"\n' >~/.config/containers/containers.conf.d/99-nftables.conf ;;
+esac
+case " $FIXES " in *" override "*)
+  printf '[network]\nfirewall_driver = "nftables"\n' >~/nftables.conf
+  export CONTAINERS_CONF_OVERRIDE=~/nftables.conf ;;
+esac
 sudo chmod 666 /dev/kvm 2>/dev/null || true
 
 echo "== the runner's own settings"
