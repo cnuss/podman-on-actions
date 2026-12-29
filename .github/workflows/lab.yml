@@ -1,0 +1,22 @@
+name: lab
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  podman:
+    name: podman (${{ matrix.fixes || 'no fixes' }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fixes: ["", "userns", "userns storage", "userns nftables", "userns storage nftables"]
+    env:
+      # tunneld-it/dev's flake.lock.
+      NIXPKGS: 082643466abda56ec087bdb1279e1e1777d9c5ca
+      FIXES: ${{ matrix.fixes }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: ./lab.sh
